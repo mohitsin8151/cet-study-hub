@@ -1,0 +1,1 @@
+Upload these files to GitHub Pages/any HTTPS hosting. Open the live URL in Chrome and choose Menu > Add to Home screen / Install app.

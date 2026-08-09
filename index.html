@@ -1,0 +1,98 @@
+<!doctype html><html lang="hi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173B67"><link rel="manifest" href="manifest.json">
+<title>CET Study Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f4f7fb;color:#172033}
+header{background:#173B67;color:white;padding:18px 16px;position:sticky;top:0;z-index:4}h1{font-size:21px;margin:0}header p{font-size:12px;margin:4px 0 0;opacity:.85}
+main{max-width:900px;margin:auto;padding:14px 14px 85px}.page{display:none}.page.active{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:flex;z-index:10}
+nav button{flex:1;border:0;background:none;padding:9px 2px;font-size:11px;color:#687386}nav button.active{color:#173B67;font-weight:700}
+.card,.item,.stat{background:white;border-radius:15px;padding:14px;margin-bottom:11px;box-shadow:0 2px 10px #17203310}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat b{display:block;font-size:24px;color:#173B67}
+h2{font-size:20px;margin:4px 0 14px}h3{font-size:16px;margin:0 0 7px}.muted{font-size:12px;color:#687386}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,.btn{background:#173B67;color:white;border:0;border-radius:10px;padding:10px 12px;font-weight:650;text-decoration:none;display:inline-block}
+.light{background:#e8eef6;color:#173B67}input,select,textarea{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:10px;font:inherit;background:white}.field{margin:9px 0}
+.progress{height:9px;background:#e5e9ef;border-radius:20px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:#173B67}
+.badge{font-size:11px;padding:4px 8px;background:#e8eef6;color:#173B67;border-radius:20px}
+.subject{cursor:pointer}.topic{display:none;margin-top:8px}.topic.open{display:block}.topicrow{display:flex;gap:7px;align-items:center;border-top:1px solid #edf0f4;padding:7px 0;font-size:13px}.topicrow input{width:20px;height:20px}
+@media(min-width:700px){nav{position:sticky;top:0;bottom:auto}.grid{grid-template-columns:repeat(4,1fr)}}
+</style></head><body>
+<header><h1>📚 Rajasthan CET Study Hub</h1><p>12th Level • Exam: 25 October 2026</p></header>
+<nav>
+<button class="active" data-p="home">🏠<br>Home</button><button data-p="plan">📅<br>Plan</button>
+<button data-p="syllabus">📚<br>Syllabus</button><button data-p="classes">▶️<br>Classes</button><button data-p="daily">⏰<br>Daily</button>
+</nav><main>
+<section id="home" class="page active"><h2>Dashboard</h2><div class="grid">
+<div class="stat"><span class="muted">Exam तक</span><b id="days">—</b></div><div class="stat"><span class="muted">Topics Done</span><b id="done">0</b></div>
+<div class="stat"><span class="muted">Study Hours</span><b id="hours">0</b></div><div class="stat"><span class="muted">MCQs</span><b id="mcq">0</b></div></div>
+<div class="card"><h3>Overall Progress</h3><div class="progress"><i id="bar"></i></div><p class="muted" id="pct">0%</p></div>
+<div class="card"><h3>आज का तरीका</h3><p class="muted">Class → short notes → MCQ → गलत सवाल → रात में revision.</p></div>
+</section>
+<section id="plan" class="page"><h2>📅 77-Day Plan</h2><div id="plans"></div></section>
+<section id="syllabus" class="page"><h2>📚 Syllabus Tracker</h2><div class="card"><div class="progress"><i id="sbar"></i></div><p class="muted" id="stext"></p></div><div id="subjects"></div></section>
+<section id="classes" class="page"><h2>▶️ YouTube Classes</h2><div class="card"><p class="muted">नीचे subject-wise YouTube search है। Search खोलकर current CET 2026 complete playlist/teacher चुनना है.</p></div><div id="classesList"></div></section>
+<section id="daily" class="page"><h2>⏰ Daily Study</h2><div class="card">
+<div class="field"><label>Date</label><input id="date" type="date"></div><div class="field"><label>Subject</label><input id="sub"></div>
+<div class="field"><label>Start</label><input id="st" type="time"></div><div class="field"><label>End</label><input id="et" type="time"></div>
+<div class="field"><label>क्या पढ़ा?</label><textarea id="what"></textarea></div><div class="field"><label>MCQs</label><input id="m" type="number" min="0" value="0"></div>
+<button onclick="saveStudy()">Save Entry</button></div><div id="entries"></div></section>
+</main>
+<script>
+const exam=new Date('2026-10-25T00:00:00');
+const subjects={
+"Rajasthan History":["Ancient civilizations","Important rulers/events","1857","Tribal & peasant movements","Praja Mandal","Rajasthan integration"],
+"Rajasthan Art & Culture":["Forts & architecture","Painting & handicrafts","Literature & dialects","Fairs & festivals","Folk music & dances","Saints & folk deities"],
+"Rajasthan Geography":["Physiography","Climate","Rivers/lakes/dams","Soils","Crops","Population & tribes","Minerals","Energy","Tourism","Transport"],
+"Indian Geography":["Physical features","Climate/monsoon","Rivers/dams","Crops","Minerals/energy","Industries","Transport/trade","Population","Disaster management"],
+"Polity":["Constitution/Preamble","Fundamental Rights","DPSP","Fundamental Duties","President/PM","Parliament","Supreme Court","Election Commission","Rajasthan polity","Panchayati Raj"],
+"Rajasthan Economy":["Agriculture","Irrigation","Industries","Handicrafts","Poverty/unemployment","Government schemes","MGNREGA","Financial institutions"],
+"Science & Technology":["Physics","Chemistry","Biology/health","Environment","Biodiversity","Agriculture","ICT","Space technology"],
+"Maths & Reasoning":["Blood relation","Number/alphabet series","Clock/calendar","Square/cube","LCM/HCF","Average","Profit-loss","Percentage","SI/CI","Ratio","Speed-distance","Work-time","Geometry","Trigonometry","Data graphs"],
+"Current Affairs & Civic Duty":["Current events","Famous personalities","Government programmes","Fundamental duties","Rajasthan Public Examination Act 2022"],
+"Public Health":["First aid","CPR","Drug abuse prevention","Fitness","Social media health risks"],
+"Computer":["Basics","Operating system","Internet/e-mail","Memory","MS Word","MS Excel","PowerPoint","Cyber security","E-Services","AI"],
+"Hindi":["संज्ञा/सर्वनाम/विशेषण/क्रिया","संधि","समास","उपसर्ग/प्रत्यय","पर्यायवाची/विलोम","शब्द/वाक्य शुद्धि","एक शब्द","मुहावरे/लोकोक्तियाँ","राजभाषा","कार्यालयी लेखन"],
+"English":["Articles","Tense","Voice","Narration","Prepositions","Translation","Synonyms/Antonyms","Comprehension","Letter writing","Idioms","One-word substitution"]};
+const schedule=[
+["09 Aug","15 Aug","Rajasthan History","History basics + major events + 1857 + movements",50],
+["16 Aug","22 Aug","Rajasthan Art & Culture","Folk deities, fairs, festivals, dances, music, painting, architecture",50],
+["23 Aug","29 Aug","Rajasthan Geography","Physical features, climate, rivers, soils, crops, minerals, population",50],
+["30 Aug","05 Sep","Indian Geography + History","India geography + modern India/freedom movement basics",75],
+["06 Sep","07 Sep","Revision","Mixed revision + weak topics",100],
+["08 Sep","14 Sep","Polity","Constitution, rights, DPSP, Parliament, Supreme Court, Rajasthan polity",75],
+["15 Sep","20 Sep","Rajasthan Economy","Agriculture, industry, irrigation, schemes, poverty, unemployment",75],
+["21 Sep","24 Sep","Indian Economy","Budget, banking, GST, national income, policies",75],
+["25 Sep","30 Sep","Science","Physics, Chemistry, Biology, Environment",75],
+["01 Oct","05 Oct","Maths + Reasoning","Arithmetic + reasoning",75],
+["06 Oct","10 Oct","Rajasthan GK Revision","History + Culture + Geography",150],
+["11 Oct","14 Oct","Polity + Economy Revision","Revision + wrong questions",150],
+["15 Oct","17 Oct","Science + Computer","Science revision + computer",150],
+["18 Oct","19 Oct","Hindi + English","Grammar + vocabulary + comprehension",150],
+["20 Oct","20 Oct","India GK + Current Affairs","Current affairs + weak areas",150],
+["21 Oct","21 Oct","Full Mock 1","Full mock + analysis",150],
+["22 Oct","22 Oct","Full Mock 2","Mock + wrong questions",150],
+["23 Oct","23 Oct","Full Mock 3","Mock + formulas + weak areas",150],
+["24 Oct","24 Oct","Final Revision","No new topic; short notes + formulas",50]];
+let d=JSON.parse(localStorage.getItem('cetHub')||'{"done":{},"studies":[]}');
+function save(){localStorage.setItem('cetHub',JSON.stringify(d))}
+function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.p===id));render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+function render(){
+let now=new Date();now.setHours(0,0,0,0);document.getElementById('days').textContent=Math.max(0,Math.ceil((exam-now)/86400000));
+let all=Object.entries(subjects).flatMap(([s,ts])=>ts.map(t=>s+'||'+t)),done=all.filter(k=>d.done[k]).length;
+document.getElementById('done').textContent=done;document.getElementById('bar').style.width=Math.round(done/all.length*100)+'%';document.getElementById('pct').textContent=Math.round(done/all.length*100)+'% complete';
+document.getElementById('hours').textContent=d.studies.reduce((a,x)=>a+(x.hours||0),0).toFixed(1);document.getElementById('mcq').textContent=d.studies.reduce((a,x)=>a+(+x.mcq||0),0);
+document.getElementById('plans').innerHTML=schedule.map(x=>`<div class="card"><div class="row"><b>${x[0]} – ${x[1]}</b><span class="badge">MCQ ${x[4]}</span></div><h3>${x[2]}</h3><p class="muted">${x[3]}</p></div>`).join('');
+let st=0,tot=0,out='';for(const [s,ts] of Object.entries(subjects)){let sd=ts.filter(t=>d.done[s+'||'+t]).length;st+=sd;tot+=ts.length;out+=`<div class="card subject" onclick="this.querySelector('.topic').classList.toggle('open')"><div class="row"><h3>${s}</h3><span class="badge">${sd}/${ts.length}</span></div><div class="topic">${ts.map(t=>`<div class="topicrow" onclick="event.stopPropagation()"><input type="checkbox" ${d.done[s+'||'+t]?'checked':''} onchange="toggle('${encodeURIComponent(s)}','${encodeURIComponent(t)}',this.checked)"><span>${t}</span></div>`).join('')}</div></div>'}
+document.getElementById('subjects').innerHTML=out;document.getElementById('sbar').style.width=Math.round(st/tot*100)+'%';document.getElementById('stext').textContent=st+'/'+tot+' topics completed';
+document.getElementById('classesList').innerHTML=Object.keys(subjects).map(s=>`<div class="item"><div class="row"><b>${s}</b><a class="btn" target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent('Rajasthan CET 12th Level 2026 '+s+' complete playlist')}">YouTube</a></div><p class="muted">Rajasthan CET 12th Level 2026 ${s}</p></div>`).join('');
+document.getElementById('entries').innerHTML=d.studies.map((x,i)=>`<div class="item"><b>${x.date}</b> • ${x.subject} • ${x.hours.toFixed(1)} hr • ${x.mcq} MCQ<p class="muted">${x.what||''}</p><button onclick="del(${i})">Delete</button></div>`).join('');
+}
+function toggle(s,t,v){d.done[decodeURIComponent(s)+'||'+decodeURIComponent(t)]=v;save();render()}
+function saveStudy(){let a=document.getElementById('st').value,b=document.getElementById('et').value,h=0;if(a&&b){let A=a.split(':').map(Number),B=b.split(':').map(Number);h=(B[0]*60+B[1]-A[0]*60-A[1])/60;if(h<0)h+=24}d.studies.unshift({date:document.getElementById('date').value,subject:document.getElementById('sub').value,what:document.getElementById('what').value,mcq:+document.getElementById('m').value||0,hours:h});save();render()}
+function del(i){d.studies.splice(i,1);save();render()}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
